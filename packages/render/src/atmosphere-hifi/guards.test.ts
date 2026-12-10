@@ -28,6 +28,14 @@ function stubWebGpuGlobals(): void {
 }
 
 describe('atmosphere-hifi WGSL and lifecycle guards (#1966)', () => {
+  it('keeps the multi-scatter barrier in uniform control flow for WebKit', () => {
+    // WebKit (Safari, and every iOS browser) treats textureDimensions() of a storage texture
+    // as non-uniform, so an early return on it before workgroupBarrier() fails to compile there
+    // ("call to 'workgroupBarrier' requires uniform control flow"). Tint and naga accept it.
+    expect(HIFI_MS_SHADER_WGSL).not.toContain('if (wg.x >= dim.x || wg.y >= dim.y)');
+    expect(HIFI_MS_SHADER_WGSL).toContain('workgroupBarrier();');
+  });
+
   it('eliminates eager-select 0/0, vacuum-wall smoothstep(0,0), atan2(0,0), and zero-dim WGSL UBs', () => {
     // lut-shaders: safeExt guards division inside select() in both multi-scatter and sky-view.
     expect(HIFI_MS_SHADER_WGSL).toContain('let safeExt = max(med.totalExt, vec3<f32>(1e-12));');

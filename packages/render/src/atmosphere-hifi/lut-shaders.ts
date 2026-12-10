@@ -62,9 +62,9 @@ fn buildMultiScatter(
   @builtin(local_invocation_id) lid: vec3<u32>,
 ) {
   let dim = textureDimensions(msOut);
-  if (wg.x >= dim.x || wg.y >= dim.y) {
-    return;
-  }
+  // No early return on wg vs dim: WebKit's uniformity analysis (Safari, and Chrome on iOS)
+  // rejects the workgroupBarrier() below after it, although WGSL calls both values uniform.
+  // The dispatch is exactly dim, and an out-of-bounds textureStore is discarded anyway.
   let airM = u.slab0.x;
   if (u.flags.y > 0.5 || airM <= 0.0) {
     if (lid.x == 0u) {
